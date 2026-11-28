@@ -1,0 +1,13 @@
+sku,producto,categoria,stock_actual,venta_diaria,lead_time_dias,costo_unitario,lote_minimo
+FER-001,Tornillo autoperforante 25 mm caja x100,Fijaciones,12,4,5,4500,10
+FER-002,Taco fisher 8 mm bolsa x50,Fijaciones,90,5,4,2200,20
+FER-003,Cinta aisladora 20 m,Electricidad,8,3,6,1800,12
+FER-004,Lámpara LED 9 W,Electricidad,60,6,7,2500,24
+FER-005,"Cable unipolar 2,5 mm rollo 100 m",Electricidad,7,0.5,10,38000,1
+FER-006,Pintura látex blanca 4 L,Pinturas,18,2,8,21000,4
+FER-007,Rodillo antigota 22 cm,Pinturas,30,1.5,5,6500,6
+FER-008,Lija al agua grano 120,Pinturas,200,8,3,450,50
+FER-009,Llave de paso 1/2 pulgada,Plomería,9,1,12,7800,5
+FER-010,Silicona transparente 280 ml,Plomería,22,3,5,3900,12
+FER-011,Guantes de nitrilo talle M (par),Seguridad,15,4,4,900,24
+FER-012,Disco de corte 115 mm,Herramientas,40,0,6,1500,25

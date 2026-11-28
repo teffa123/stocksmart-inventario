@@ -1,0 +1,13 @@
+# Secretos: nunca subir claves
+.env
+.env.*
+!.env.example
+
+# Dependencias y artefactos
+node_modules/
+.vercel/
+*.log
+
+# Sistema
+.DS_Store
+Thumbs.db

@@ -1,0 +1,9 @@
+sku,producto,categoria,stock_actual,venta_diaria,lead_time_dias,costo_unitario,lote_minimo
+INV-001,Martillo carpintero 16 oz,Herramientas,,2,5,9800,4
+INV-002,Destornillador Phillips PH2,Herramientas,20,-3,4,3200,6
+INV-003,Nivel de burbuja 40 cm,Herramientas,10,1,diez,8500,2
+INV-004,,Herramientas,15,2,5,4100,6
+INV-005,Cinta métrica 5 m,Herramientas,18,2,6,5200,0
+INV-006,Pinza universal 8 pulgadas,Herramientas,6,2,5,7400,6
+INV-007,Sierra de arco,Herramientas,40,1,7,12500,2
+INV-007,Sierra de arco (repetida),Herramientas,40,1,7,12500,2

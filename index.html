@@ -1,0 +1,179 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>StockSmart · Simulador de reposición de inventario</title>
+  <meta name="description" content="Calcula qué productos reponer, cuánto pedir y cuánto cuesta el pedido, con un resumen generado por IA.">
+  <meta name="theme-color" content="#3f3cbb">
+  <link rel="icon" href="assets/img/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="assets/css/app.css">
+  <script type="module" src="assets/js/app.js"></script>
+</head>
+<body>
+  <a class="skip-link" href="#resultados">Saltar a los resultados</a>
+
+  <header class="topbar">
+    <div class="brand">
+      <img class="brand-logo" src="assets/img/favicon.svg" alt="" width="34" height="34">
+      <div>
+        <span class="brand-name">StockSmart</span>
+        <span class="brand-tag">Simulador de reposición de inventario con IA</span>
+      </div>
+    </div>
+    <span class="pill pill-muted" title="La aplicación trabaja con datos ficticios o anonimizados">Datos ficticios</span>
+  </header>
+
+  <main class="layout">
+    <!-- Panel de control -->
+    <aside class="controls" aria-label="Datos y parámetros">
+      <section class="card" aria-labelledby="t-datos">
+        <div class="card-header">
+          <h2 class="card-title" id="t-datos"><span class="step" aria-hidden="true">1</span> Datos del inventario</h2>
+        </div>
+
+        <label class="dropzone" id="dropzone" for="file-input">
+          <input type="file" id="file-input" class="visually-hidden" accept=".csv,text/csv">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 16V4m0 0-4 4m4-4 4 4"/><path d="M4 16v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></svg>
+          <span class="dropzone-title">Arrastra tu CSV aquí o <u>elige un archivo</u></span>
+          <span class="dropzone-hint">Hasta 2 MB · separador coma o punto y coma</span>
+        </label>
+
+        <div class="row-actions">
+          <button type="button" class="btn btn-secondary" id="btn-sample">Usar datos de ejemplo</button>
+          <button type="button" class="btn btn-ghost" id="btn-clear" disabled>Limpiar</button>
+        </div>
+        <p class="data-status" id="data-status" aria-live="polite">Sin datos cargados.</p>
+
+        <details class="details" id="manual-details">
+          <summary>Agregar un producto a mano</summary>
+          <form class="details-body" id="manual-form" novalidate>
+            <div class="manual-grid">
+              <div class="field"><label for="m-sku">SKU</label><input type="text" id="m-sku" name="sku" maxlength="40" autocomplete="off" required></div>
+              <div class="field"><label for="m-categoria">Categoría</label><input type="text" id="m-categoria" name="categoria" maxlength="60" autocomplete="off"></div>
+              <div class="field span-2"><label for="m-producto">Producto</label><input type="text" id="m-producto" name="producto" maxlength="120" autocomplete="off" required></div>
+              <div class="field"><label for="m-stock">Stock actual</label><input type="number" id="m-stock" name="stock_actual" min="0" step="any" inputmode="decimal" required></div>
+              <div class="field"><label for="m-venta">Venta diaria</label><input type="number" id="m-venta" name="venta_diaria" min="0" step="any" inputmode="decimal" required></div>
+              <div class="field"><label for="m-lead">Lead time (días)</label><input type="number" id="m-lead" name="lead_time_dias" min="1" step="1" inputmode="numeric" required></div>
+              <div class="field"><label for="m-lote">Lote mínimo</label><input type="number" id="m-lote" name="lote_minimo" min="1" step="1" inputmode="numeric" required></div>
+              <div class="field span-2"><label for="m-costo">Costo unitario</label><div class="input-prefix"><span aria-hidden="true">$</span><input type="number" id="m-costo" name="costo_unitario" min="0" step="any" inputmode="decimal" required></div></div>
+            </div>
+            <p class="form-error" id="manual-error" role="alert"></p>
+            <div class="form-actions"><button type="submit" class="btn btn-secondary btn-block">Agregar producto</button></div>
+          </form>
+        </details>
+
+        <details class="details">
+          <summary>Formato del archivo CSV</summary>
+          <div class="details-body stack">
+            <ul class="format-list">
+              <li><code>sku</code> <span>código único del producto</span></li>
+              <li><code>producto</code> <span>nombre</span></li>
+              <li><code>categoria</code> <span>opcional</span></li>
+              <li><code>stock_actual</code> <span>unidades disponibles (≥ 0)</span></li>
+              <li><code>venta_diaria</code> <span>unidades vendidas por día en promedio (≥ 0)</span></li>
+              <li><code>lead_time_dias</code> <span>días que tarda el proveedor (entero ≥ 1)</span></li>
+              <li><code>costo_unitario</code> <span>costo de compra por unidad (&gt; 0)</span></li>
+              <li><code>lote_minimo</code> <span>múltiplo en que se compra (entero ≥ 1)</span></li>
+            </ul>
+            <div class="row-actions">
+              <a class="btn btn-ghost" href="data/inventario_vacio.csv" download="plantilla_inventario.csv">Descargar plantilla</a>
+              <a class="btn btn-ghost" href="data/inventario_ejemplo.csv" download>Descargar ejemplo</a>
+            </div>
+          </div>
+        </details>
+      </section>
+
+      <section class="card" aria-labelledby="t-param">
+        <div class="card-header">
+          <h2 class="card-title" id="t-param"><span class="step" aria-hidden="true">2</span> Parámetros</h2>
+        </div>
+        <form id="params-form" novalidate>
+          <div class="field-row">
+            <div class="field">
+              <label for="p-seguridad">Días de seguridad</label>
+              <input type="number" id="p-seguridad" name="diasSeguridad" value="3" min="0" max="60" step="1" inputmode="numeric" aria-describedby="h-seguridad">
+            </div>
+            <div class="field">
+              <label for="p-cobertura">Días de cobertura</label>
+              <input type="number" id="p-cobertura" name="diasCobertura" value="14" min="1" max="180" step="1" inputmode="numeric" aria-describedby="h-cobertura">
+            </div>
+          </div>
+          <p class="hint" id="h-seguridad"><b>Seguridad:</b> colchón ante variaciones de la demanda o retrasos del proveedor.</p>
+          <p class="hint" id="h-cobertura"><b>Cobertura:</b> días de venta que debe cubrir el pedido una vez recibido.</p>
+          <p class="form-error" id="params-error" role="alert"></p>
+          <div class="form-actions">
+            <button type="submit" class="btn btn-primary btn-block btn-lg" id="btn-calc" disabled>Calcular reposición</button>
+          </div>
+        </form>
+      </section>
+    </aside>
+
+    <!-- Resultados -->
+    <section class="results" id="resultados" tabindex="-1" aria-label="Resultados">
+      <div id="alerts" class="stack" aria-live="polite"></div>
+
+      <div class="card empty" id="empty-state">
+        <h2>Planifica tu próxima compra en segundos</h2>
+        <p>StockSmart detecta qué productos se agotarán antes de que llegue el proveedor, calcula cuánto pedir de cada uno y te entrega una orden de compra lista para enviar.</p>
+        <ol class="empty-steps">
+          <li><span class="step">1</span><b>Carga tus datos</b><span>Sube un CSV, usa el ejemplo o agrega productos a mano.</span></li>
+          <li><span class="step">2</span><b>Ajusta los parámetros</b><span>Días de seguridad y de cobertura del pedido.</span></li>
+          <li><span class="step">3</span><b>Calcula y decide</b><span>Obtén prioridades, la orden de compra y un resumen con IA.</span></li>
+        </ol>
+      </div>
+
+      <div id="results-content" class="stack" hidden>
+        <div class="kpis" id="kpis"></div>
+
+        <section class="card ai-card" aria-labelledby="t-ai">
+          <div class="card-header">
+            <div>
+              <h2 class="card-title" id="t-ai">
+                <svg class="ai-icon" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2l1.8 5.4L19 9l-5.2 1.6L12 16l-1.8-5.4L5 9l5.2-1.6z"/><path d="M19 14l.9 2.6 2.6.9-2.6.9L19 21l-.9-2.6-2.6-.9 2.6-.9z"/></svg>
+                Resumen para la decisión
+              </h2>
+              <p class="card-subtitle">Explicación en lenguaje simple para justificar el pedido.</p>
+            </div>
+            <button type="button" class="btn btn-primary" id="btn-ai">Explicar con IA</button>
+          </div>
+          <div class="ai-body" id="ai-body"></div>
+        </section>
+
+        <section class="card" aria-labelledby="t-plan">
+          <div class="card-header">
+            <div>
+              <h2 id="t-plan">Plan de reposición</h2>
+              <p class="card-subtitle" id="plan-subtitle"></p>
+            </div>
+            <button type="button" class="btn btn-secondary" id="btn-export">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v12m0 0-4-4m4 4 4-4"/><path d="M4 18v1a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-1"/></svg>
+              Descargar orden de compra
+            </button>
+          </div>
+          <div class="toolbar">
+            <div class="segmented" role="group" aria-label="Filtrar por estado" id="filters"></div>
+            <input type="search" class="search" id="search" placeholder="Buscar SKU o producto" aria-label="Buscar SKU o producto">
+          </div>
+          <div class="table-wrap">
+            <table id="plan-table">
+              <caption class="visually-hidden">Plan de reposición por producto, ordenado por prioridad</caption>
+              <thead id="plan-head"></thead>
+              <tbody id="plan-body"></tbody>
+              <tfoot id="plan-foot"></tfoot>
+            </table>
+          </div>
+          <p class="table-foot">
+            Punto de reorden = venta diaria × lead time + stock de seguridad. Crítico: la cobertura es menor que el lead time.
+            Reponer: el stock está en o bajo el punto de reorden. Cantidad = necesidad redondeada al lote mínimo.
+          </p>
+        </section>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <p>StockSmart <span id="app-version"></span> · Datos ficticios con fines académicos · El cálculo se hace en tu navegador; solo los resultados se envían a la IA.</p>
+  </footer>
+</body>
+</html>
