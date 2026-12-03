@@ -1,6 +1,6 @@
 # Pruebas de StockSmart
 
-Pruebas ejecutadas sobre la versión **1.1.0** el 28 de noviembre de 2026, en Chrome (escritorio 1440 × 900 y móvil 390 × 844), con el servidor local (`npm start`) y los archivos de [`data/`](../data/). Parámetros: 3 días de seguridad y 14 días de cobertura.
+Pruebas ejecutadas sobre la versión **1.1.1** el 3 de diciembre de 2026 (la prueba 1 y la 2 también se corrieron sobre la 1.0.0 antes de la mejora), en Chrome (escritorio 1440 × 900 y móvil 390 × 844), con el servidor local (`npm start`) y los archivos de [`data/`](../data/). Parámetros: 3 días de seguridad y 14 días de cobertura.
 
 ## Resumen
 
@@ -16,7 +16,7 @@ Pruebas ejecutadas sobre la versión **1.1.0** el 28 de noviembre de 2026, en Ch
 
 - **Pasos:** Usar datos de ejemplo → Calcular reposición → Explicar con IA → Descargar orden de compra.
 - **Esperado:** 4 Críticos (FER-003, FER-001, FER-011, FER-009), 3 Reponer (FER-010, FER-006, FER-004), 5 OK; costo total $ 1.809.600.
-- **Obtenido:** coincide en todos los valores. Archivo `orden_compra_2026-11-28.csv` con cabecera `sku;producto;categoria;estado;cantidad;costo_unitario;costo_total` y 7 filas.
+- **Obtenido:** coincide en todos los valores. Archivo `orden_compra_2026-12-03.csv` con cabecera `sku;producto;categoria;estado;cantidad;costo_unitario;costo_total` y 7 filas.
 - **IA:** en local, sin `GEMINI_API_KEY`, la app mostró “Resumen automático (sin IA)” e indicó el motivo, sin errores. La integración con Gemini está cubierta por pruebas automáticas con la API simulada (ver más abajo).
 - **Captura:** [prueba-1-uso-habitual.png](capturas/prueba-1-uso-habitual.png)
 
@@ -63,15 +63,17 @@ Pruebas ejecutadas sobre la versión **1.1.0** el 28 de noviembre de 2026, en Ch
 | Celular (390 px) | Sin desplazamiento horizontal de la página; la tabla se desplaza dentro de su tarjeta. [Captura](capturas/movil.png) |
 | Modo oscuro del sistema | Se aplica automáticamente. [Captura](capturas/modo-oscuro.png) |
 | Ruta de IA sin clave | Respuesta 503 `NO_API_KEY`; la interfaz muestra el resumen automático. |
+| Presupuesto “abc” después de calcular | Los resultados se atenúan y se bloquean la descarga y la IA hasta corregir el valor. |
+| Costo “4.500” en el CSV | Se rechaza por ambiguo, con la sugerencia de escribir 4500 o usar coma decimal. |
 
 ## Pruebas automáticas
 
-`npm test` → **46 pruebas, 46 correctas**.
+`npm test` → **47 pruebas, 47 correctas**.
 
 | Archivo | Qué cubre |
 | --- | --- |
 | `test/csv.test.js` | Separador `,`/`;`, comillas, BOM, CRLF, numeración de filas, escape y neutralización de fórmulas al exportar |
-| `test/inventory.test.js` | Archivos de ejemplo, vacío, inválido, columnas faltantes, cabeceras con tildes, coma decimal, números ambiguos |
+| `test/inventory.test.js` | Archivos de ejemplo, vacío, inválido, columnas faltantes, cabeceras con tildes, coma decimal, números ambiguos como “4.500” |
 | `test/replenishment.test.js` | Estados, orden de prioridad, cantidades por lote, casos límite, fechas, coma flotante, parámetros |
 | `test/budget.test.js` | Asignación con $ 800.000 y $ 600.000, nunca exceder el presupuesto, formatos de monto, datos para la IA |
 | `test/summary.test.js` | Datos enviados a la IA y resumen automático |
@@ -79,4 +81,4 @@ Pruebas ejecutadas sobre la versión **1.1.0** el 28 de noviembre de 2026, en Ch
 
 ## Verificación en producción
 
-Después de desplegar en Vercel con `GEMINI_API_KEY`, repetir la prueba 3 y pulsar **Explicar con IA**: la etiqueta debe decir “Generado con IA · gemini-3.8-flash” y el texto debe mencionar lo postergado. Esta verificación no se pudo hacer en el entorno local de pruebas porque no había una clave configurada.
+Después de desplegar en Vercel con `GEMINI_API_KEY`, repetir la prueba 3 y pulsar **Explicar con IA**: la etiqueta debe decir “Generado con IA · gemini-3.8-flash” y el texto debe mencionar lo postergado. Esta verificación queda pendiente para el entorno publicado: en las pruebas locales no había una clave configurada, por lo que se validó la integración con la API simulada.

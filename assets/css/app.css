@@ -449,6 +449,11 @@ input[aria-invalid="true"] { border-color: var(--crit); }
 .segmented .count { color: var(--muted); font-weight: 500; margin-left: 4px; font-variant-numeric: tabular-nums; }
 .toolbar .search { width: 260px; }
 
+/* Resultados desactualizados (parámetros inválidos) */
+.is-stale .kpis,
+.is-stale .budget-card,
+.is-stale .table-wrap { opacity: 0.45; transition: opacity 0.15s; }
+
 /* 5. Tabla ------------------------------------------------- */
 .table-wrap { overflow-x: auto; border: 1px solid var(--border); border-radius: var(--radius); }
 table { width: 100%; border-collapse: collapse; font-size: 0.86rem; }

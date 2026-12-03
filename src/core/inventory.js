@@ -40,12 +40,14 @@ export function normalizeHeader(header) {
 
 /**
  * Convierte un texto en número aceptando punto o coma decimal ("2.5" o "2,5").
- * Rechaza separadores de miles y símbolos para no adivinar valores ambiguos.
- * @returns {{ ok: true, value: number } | { ok: false, reason: 'empty'|'nan' }}
+ * Rechaza símbolos y separadores de miles. "4.500" es ambiguo (¿4500 o 4,5?),
+ * así que se rechaza en lugar de adivinar.
+ * @returns {{ ok: true, value: number } | { ok: false, reason: 'empty'|'nan'|'ambiguous' }}
  */
 export function parseNumber(raw) {
   const text = String(raw ?? '').trim().replace(/\s+/g, '');
   if (text === '') return { ok: false, reason: 'empty' };
+  if (/^-?[1-9]\d{0,2}(?:\.\d{3})+$/.test(text)) return { ok: false, reason: 'ambiguous' };
   if (!/^-?\d+(?:[.,]\d+)?$/.test(text)) return { ok: false, reason: 'nan' };
   return { ok: true, value: Number(text.replace(',', '.')) };
 }
@@ -53,9 +55,12 @@ export function parseNumber(raw) {
 function validateNumberField(column, raw) {
   const parsed = parseNumber(raw);
   if (!parsed.ok) {
-    return parsed.reason === 'empty'
-      ? `${column.key} está vacío`
-      : `${column.key} no es un número válido ("${String(raw).trim()}")`;
+    const shown = String(raw).trim();
+    if (parsed.reason === 'empty') return `${column.key} está vacío`;
+    if (parsed.reason === 'ambiguous') {
+      return `${column.key} es ambiguo ("${shown}"): escribe ${shown.replace(/\./g, '')} si son miles o usa coma decimal`;
+    }
+    return `${column.key} no es un número válido ("${shown}")`;
   }
   const { value } = parsed;
   if (value < 0) return `${column.key} no puede ser negativo (${value})`;

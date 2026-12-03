@@ -43,18 +43,19 @@ function securityHeaders() {
   return Object.fromEntries((config.headers?.[0]?.headers ?? []).map(({ key, value }) => [key, value]));
 }
 
+/** Lee el cuerpo con un tope de tamaño; si lo supera, descarta el resto y responde 413. */
 function readBody(req) {
   return new Promise((resolveBody, reject) => {
     let size = 0;
     const chunks = [];
     req.on('data', (chunk) => {
       size += chunk.length;
-      if (size > MAX_BODY_BYTES) {
-        reject(Object.assign(new Error('too large'), { status: 413 }));
-        req.destroy();
-      } else chunks.push(chunk);
+      if (size <= MAX_BODY_BYTES) chunks.push(chunk);
     });
-    req.on('end', () => resolveBody(Buffer.concat(chunks).toString('utf8')));
+    req.on('end', () => {
+      if (size > MAX_BODY_BYTES) reject(Object.assign(new Error('too large'), { status: 413 }));
+      else resolveBody(Buffer.concat(chunks).toString('utf8'));
+    });
     req.on('error', reject);
   });
 }
@@ -65,7 +66,12 @@ function send(res, status, headers, body) {
 }
 
 async function serveStatic(pathname, res, headers) {
-  const decoded = decodeURIComponent(pathname);
+  let decoded;
+  try {
+    decoded = decodeURIComponent(pathname);
+  } catch {
+    return send(res, 400, { ...headers, 'Content-Type': 'text/plain; charset=utf-8' }, 'Solicitud inválida');
+  }
   const relative = decoded === '/' ? 'index.html' : normalize(decoded).replace(/^([/\\])+/, '');
   const hidden = relative.split(/[/\\]/).some((part) => part.startsWith('.'));
   const target = resolve(ROOT, relative);
@@ -87,8 +93,8 @@ async function serveStatic(pathname, res, headers) {
 loadEnvFile(join(ROOT, '.env'));
 const HEADERS = securityHeaders();
 
-const server = createServer(async (req, res) => {
-  const { pathname } = new URL(req.url, `http://${req.headers.host ?? 'localhost'}`);
+async function handle(req, res) {
+  const { pathname } = new URL(req.url, 'http://localhost');
 
   if (pathname === '/api/resumen') {
     let body;
@@ -107,6 +113,14 @@ const server = createServer(async (req, res) => {
     return send(res, 405, { ...HEADERS, Allow: 'GET, HEAD' }, '');
   }
   return serveStatic(pathname, res, HEADERS);
+}
+
+const server = createServer((req, res) => {
+  handle(req, res).catch((error) => {
+    console.error('[servidor]', error?.message);
+    if (!res.headersSent) send(res, 400, { ...HEADERS, 'Content-Type': 'text/plain; charset=utf-8' }, 'Solicitud inválida');
+    else res.end();
+  });
 });
 
 server.listen(PORT, () => {

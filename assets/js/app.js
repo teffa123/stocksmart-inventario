@@ -12,7 +12,7 @@ import { buildAiPayload, localSummary } from '../../src/core/summary.js';
 import { toCSV } from '../../src/core/csv.js';
 import { isoDate } from '../../src/core/format.js';
 
-export const APP_VERSION = '1.1.0';
+export const APP_VERSION = '1.1.1';
 
 const state = {
   items: [],
@@ -25,6 +25,7 @@ const state = {
   filter: 'all',
   query: '',
   ai: { status: 'idle' },
+  stale: false,
 };
 
 const el = {
@@ -95,9 +96,10 @@ function renderResults() {
   });
   renderTable(el.table, state.plan, visibleRows());
   renderAi(el.aiBody, state.ai);
-  el.btnAi.disabled = state.ai.status === 'loading';
+  el.content.classList.toggle('is-stale', state.stale);
+  el.btnAi.disabled = state.stale || state.ai.status === 'loading';
   el.btnAi.textContent = state.ai.status === 'done' ? 'Volver a generar' : state.ai.status === 'loading' ? 'Analizando…' : 'Explicar con IA';
-  el.btnExport.disabled = purchaseOrderRows(state.plan).length === 0;
+  el.btnExport.disabled = state.stale || purchaseOrderRows(state.plan).length === 0;
 }
 
 function render() {
@@ -120,6 +122,7 @@ function setDataset(text, sourceName) {
   state.plan = null;
   state.ai = { status: 'idle' };
   state.filter = 'all';
+  state.stale = false;
   render();
 }
 
@@ -136,6 +139,7 @@ async function loadFile(file) {
     return;
   }
   setDataset(await file.text(), file.name);
+  el.fileInput.value = ''; // permite volver a elegir el mismo archivo
 }
 
 async function loadSample() {
@@ -144,6 +148,7 @@ async function loadSample() {
     const response = await fetch('data/inventario_ejemplo.csv', { cache: 'no-cache' });
     if (!response.ok) throw new Error(String(response.status));
     setDataset(await response.text(), 'inventario_ejemplo.csv');
+    el.fileInput.value = '';
   } catch {
     state.notices = [{ kind: 'error', icon: 'error', title: 'No se pudieron cargar los datos de ejemplo', body: 'Revisa tu conexión e inténtalo de nuevo.' }];
     render();
@@ -166,15 +171,20 @@ function addManualProduct(event) {
   el.manualError.textContent = '';
   state.items = [...state.items, { ...item, row: null }];
   state.manualCount += 1;
-  state.notices = [{ kind: 'success', icon: 'check', title: `Producto ${item.sku} agregado`, body: state.plan ? 'El plan se recalculó con el nuevo producto.' : '' }];
+  const recalculated = state.plan ? recalculate() : false;
+  state.notices = [{
+    kind: 'success',
+    icon: 'check',
+    title: `Producto ${item.sku} agregado`,
+    body: recalculated ? 'El plan se recalculó con el nuevo producto.' : state.plan ? 'Corrige los parámetros para recalcular el plan.' : '',
+  }];
   el.manualForm.reset();
-  if (state.plan) recalculate();
   render();
   $('#m-sku').focus();
 }
 
 function clearData() {
-  Object.assign(state, { items: [], sourceName: '', manualCount: 0, report: null, notices: [], plan: null, ai: { status: 'idle' }, filter: 'all', query: '' });
+  Object.assign(state, { items: [], sourceName: '', manualCount: 0, report: null, notices: [], plan: null, ai: { status: 'idle' }, filter: 'all', query: '', stale: false });
   el.search.value = '';
   el.fileInput.value = '';
   render();
@@ -182,11 +192,16 @@ function clearData() {
 
 /* ---------- Cálculo ---------- */
 
+/** Recalcula el plan. Si los parámetros son inválidos, marca los resultados como desactualizados. */
 function recalculate() {
   const input = readParams();
-  if (!input || state.items.length === 0) return false;
+  if (!input || state.items.length === 0) {
+    if (state.plan) state.stale = true;
+    return false;
+  }
   state.plan = allocateBudget(computePlan(state.items, input.params, new Date()), input.presupuesto);
   state.planId += 1;
+  state.stale = false;
   state.ai = { status: 'idle' };
   return true;
 }
@@ -194,7 +209,10 @@ function recalculate() {
 function onCalculate(event) {
   event.preventDefault();
   onParamsInput.cancel(); // evita un recálculo pendiente que borraría el resumen recién pedido
-  if (!recalculate()) return;
+  if (!recalculate()) {
+    renderResults();
+    return;
+  }
   state.notices = [];
   render();
   if (window.matchMedia('(max-width: 960px)').matches) el.results.scrollIntoView({ behavior: 'smooth', block: 'start' });
@@ -206,7 +224,8 @@ const onParamsInput = debounce(() => {
     readParams();
     return;
   }
-  if (recalculate()) renderResults();
+  recalculate();
+  renderResults();
 }, 300);
 
 /* ---------- IA ---------- */

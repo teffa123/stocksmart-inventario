@@ -71,6 +71,16 @@ test('parseNumber: acepta punto o coma decimal y rechaza textos ambiguos', () =>
   }
 });
 
+test('"4.500" es ambiguo: se rechaza con un mensaje que explica cómo corregirlo', () => {
+  for (const ambiguous of ['4.500', '1.000', '12.345', '1.250.000']) {
+    assert.deepEqual(parseNumber(ambiguous), { ok: false, reason: 'ambiguous' }, ambiguous);
+  }
+  assert.deepEqual(parseNumber('0.500'), { ok: true, value: 0.5 }, 'un cero inicial no es separador de miles');
+  assert.deepEqual(parseNumber('2.50'), { ok: true, value: 2.5 });
+  const result = parseInventoryCSV('sku,producto,stock_actual,venta_diaria,lead_time_dias,costo_unitario,lote_minimo\nA,Tornillo,10,2,5,4.500,10');
+  assert.equal(result.rowErrors[0].message, 'costo_unitario es ambiguo ("4.500"): escribe 4500 si son miles o usa coma decimal');
+});
+
 test('normalizeHeader', () => {
   assert.equal(normalizeHeader('  Lead Time (días) '), 'lead_time_dias');
   assert.equal(normalizeHeader('Categoría'), 'categoria');
