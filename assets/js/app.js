@@ -5,14 +5,14 @@
  */
 import { $, debounce, downloadText } from './dom.js';
 import { requestAiSummary } from './ai-client.js';
-import { renderAi, renderAlerts, renderDataStatus, renderFilters, renderKpis, renderTable } from './view.js';
+import { renderAi, renderAlerts, renderBudget, renderDataStatus, renderFilters, renderKpis, renderTable } from './view.js';
 import { LIMITS, parseInventoryCSV, validateRecord, skuKey } from '../../src/core/inventory.js';
-import { computePlan, purchaseOrderRows, validateParams } from '../../src/core/replenishment.js';
+import { allocateBudget, computePlan, purchaseOrderRows, validateBudget, validateParams } from '../../src/core/replenishment.js';
 import { buildAiPayload, localSummary } from '../../src/core/summary.js';
 import { toCSV } from '../../src/core/csv.js';
 import { isoDate } from '../../src/core/format.js';
 
-export const APP_VERSION = '1.0.0';
+export const APP_VERSION = '1.1.0';
 
 const state = {
   items: [],
@@ -43,6 +43,7 @@ const el = {
   results: $('#resultados'),
   content: $('#results-content'),
   kpis: $('#kpis'),
+  budget: $('#budget-card'),
   btnAi: $('#btn-ai'),
   aiBody: $('#ai-body'),
   filters: $('#filters'),
@@ -59,11 +60,16 @@ function readParams() {
     diasSeguridad: data.get('diasSeguridad'),
     diasCobertura: data.get('diasCobertura'),
   });
+  const budget = validateBudget(data.get('presupuesto'));
+  if (budget.error) {
+    errors.push(budget.error);
+    invalid.push('presupuesto');
+  }
   el.paramsError.textContent = errors.join(' ');
   for (const input of el.paramsForm.querySelectorAll('input[name]')) {
     input.setAttribute('aria-invalid', String(invalid.includes(input.name)));
   }
-  return params;
+  return errors.length ? null : { params, presupuesto: budget.value };
 }
 
 /* ---------- Render ---------- */
@@ -82,6 +88,7 @@ function renderResults() {
   if (!hasPlan) return;
 
   renderKpis(el.kpis, state.plan);
+  renderBudget(el.budget, state.plan);
   renderFilters(el.filters, state.plan, state.filter, (value) => {
     state.filter = value;
     renderResults();
@@ -176,9 +183,9 @@ function clearData() {
 /* ---------- Cálculo ---------- */
 
 function recalculate() {
-  const params = readParams();
-  if (!params || state.items.length === 0) return false;
-  state.plan = computePlan(state.items, params, new Date());
+  const input = readParams();
+  if (!input || state.items.length === 0) return false;
+  state.plan = allocateBudget(computePlan(state.items, input.params, new Date()), input.presupuesto);
   state.planId += 1;
   state.ai = { status: 'idle' };
   return true;
@@ -186,6 +193,7 @@ function recalculate() {
 
 function onCalculate(event) {
   event.preventDefault();
+  onParamsInput.cancel(); // evita un recálculo pendiente que borraría el resumen recién pedido
   if (!recalculate()) return;
   state.notices = [];
   render();
@@ -222,10 +230,15 @@ async function onExplain() {
 
 function exportPurchaseOrder() {
   const decimal = (n) => String(n).replace('.', ',');
+  const withBudget = Boolean(state.plan.budget);
   const rows = purchaseOrderRows(state.plan).map((r) => [
-    r.sku, r.producto, r.categoria, r.estado, r.cantidadSugerida, decimal(r.costoUnitario), decimal(r.costoPedido),
+    r.sku, r.producto, r.categoria, r.estado,
+    ...(withBudget ? [r.cantidadSugerida, r.asignacion] : []),
+    r.cantidadAprobada, decimal(r.costoUnitario), decimal(r.costoAprobado),
   ]);
-  const csv = toCSV(['sku', 'producto', 'categoria', 'estado', 'cantidad', 'costo_unitario', 'costo_total'], rows);
+  const headers = ['sku', 'producto', 'categoria', 'estado',
+    ...(withBudget ? ['cantidad_sugerida', 'asignacion'] : []), 'cantidad', 'costo_unitario', 'costo_total'];
+  const csv = toCSV(headers, rows);
   downloadText(`orden_compra_${isoDate(new Date())}.csv`, csv);
 }
 

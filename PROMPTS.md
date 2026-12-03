@@ -53,3 +53,43 @@ README.md en español con propósito, cómo ejecutar en local, cómo configurar 
 
 Al terminar, ejecuta las pruebas, abre la app en el navegador con los datos de ejemplo y verifica el flujo completo. Resume qué hiciste y qué falta.
 ```
+
+## v1.1.0 · Instrucción de mejora
+
+**Observación al probar la v1.0.0** ([captura](docs/capturas/v1-pedido-sin-limite.png)): con `inventario_ejemplo.csv` el cálculo es correcto, pero el pedido sugerido suma **$ 1.809.600**, más del doble de lo que la ferretería puede gastar por semana ($ 800.000). La versión 1.0 no ayuda a decidir qué recortar.
+
+```text
+Revisé la primera versión con data/inventario_ejemplo.csv. El cálculo funciona, pero el pedido sugerido suma $1.809.600 y la ferretería solo puede gastar $800.000 por semana. La app no ayuda a decidir qué recortar.
+
+MEJORA: agrega un campo opcional "Presupuesto disponible". Si está vacío, la app funciona como ahora.
+
+REGLAS DE ASIGNACIÓN
+1. Recorre los productos a pedir en el orden actual (Crítico primero, luego Reponer; menor cobertura primero; empate por sku).
+2. Si el costo completo cabe en el saldo, apruébalo completo.
+3. Si no cabe, aprueba la mayor cantidad de lotes completos que quepa ("Parcial"); si no cabe ni un lote, márcalo "Postergado".
+4. Continúa con el siguiente producto aunque uno no haya cabido.
+
+MOSTRAR
+- Columnas "Cantidad aprobada" y "Asignación" (Completo / Parcial / Postergado).
+- Tarjetas: total aprobado, saldo sin usar y monto postergado.
+- Alerta visible si algún producto Crítico queda Parcial o Postergado.
+
+ADEMÁS
+- Valida el presupuesto: debe ser un número mayor que 0; si no, mensaje claro y no se calcula.
+- La orden de compra CSV usa la cantidad aprobada.
+- Envía la asignación a /api/resumen para que la IA explique qué se posterga y qué riesgo implica.
+- Agrega pruebas automáticas con inventario_ejemplo.csv y presupuesto 800000, y actualiza el README.
+
+Antes de cambiar código, muéstrame un plan corto de los cambios.
+```
+
+### Qué cambió
+
+| Antes (v1.0.0) | Después (v1.1.0) |
+| --- | --- |
+| Sugería $ 1.809.600 sin considerar el dinero disponible. | Con $ 800.000 aprueba $ 757.200: los 4 críticos completos, FER-010 parcial (12 de 48 u) y FER-006 y FER-004 postergados. |
+| Sin forma de saber qué recortar. | Panel de presupuesto con barra de uso, total aprobado, saldo y monto postergado. |
+| — | Alerta si un crítico queda sin cubrir (con $ 600.000, FER-009 queda parcial). |
+| La orden de compra incluía todo lo sugerido. | La orden de compra usa la cantidad aprobada e incluye la asignación. |
+| La IA explicaba solo el pedido sugerido. | La IA explica qué se posterga y qué riesgo implica. |
+| 37 pruebas automáticas. | 46 pruebas automáticas (9 nuevas para el presupuesto). |

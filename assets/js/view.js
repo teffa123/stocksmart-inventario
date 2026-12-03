@@ -3,10 +3,11 @@
  * No modifican el estado de la aplicación.
  */
 import { h, clear, icon } from './dom.js';
-import { ESTADOS } from '../../src/core/replenishment.js';
+import { ESTADOS, ASIGNACION } from '../../src/core/replenishment.js';
 import { formatMoney, formatNumber, formatInteger, formatDays, formatDate } from '../../src/core/format.js';
 
 const BADGE = { [ESTADOS.CRITICO]: 'badge-crit', [ESTADOS.REPONER]: 'badge-warn', [ESTADOS.OK]: 'badge-ok' };
+const ASIGNACION_BADGE = { [ASIGNACION.COMPLETO]: 'badge-ok', [ASIGNACION.PARCIAL]: 'badge-warn', [ASIGNACION.POSTERGADO]: 'badge-neutral' };
 const ROW_CLASS = { [ESTADOS.CRITICO]: 'row-crit', [ESTADOS.REPONER]: 'row-warn', [ESTADOS.OK]: '' };
 const MAX_LISTED_ERRORS = 10;
 
@@ -83,9 +84,53 @@ export function renderKpis(el, plan) {
     kpi('kpi-crit', 'Críticos', formatInteger(totals.criticos), 'se agotan antes de la entrega'),
     kpi('kpi-warn', 'A reponer', formatInteger(totals.reponer), 'en o bajo el punto de reorden'),
     kpi('kpi-ok', 'Stock suficiente', formatInteger(totals.ok), 'no requieren pedido'),
-    kpi('kpi-money', 'Costo del pedido', formatMoney(totals.costoTotal),
+    kpi('kpi-money', plan.budget ? 'Pedido sugerido' : 'Costo del pedido', formatMoney(totals.costoTotal),
       `${plural(totals.productosAPedir, 'producto')} · ${plural(totals.unidades, 'unidad', 'unidades')}`),
   );
+}
+
+/* ---------- Presupuesto (v1.1) ---------- */
+
+export function renderBudget(el, plan) {
+  const { budget } = plan;
+  el.hidden = !budget;
+  clear(el);
+  if (!budget) return;
+
+  const pct = Math.min(100, (budget.aprobado / budget.presupuesto) * 100);
+  const fill = h('div', { class: 'meter-fill' });
+  fill.style.setProperty('width', `${pct.toFixed(1)}%`);
+
+  el.append(
+    h('div', { class: 'card-header' },
+      h('div', {},
+        h('h2', { id: 't-budget' }, 'Pedido ajustado al presupuesto'),
+        h('p', { class: 'card-subtitle' },
+          `${plural(budget.completos, 'completo', 'completos')} · ${plural(budget.parciales, 'parcial', 'parciales')} · ${plural(budget.postergados, 'postergado', 'postergados')}`),
+      ),
+      h('span', { class: 'badge badge-ai' }, `Presupuesto ${formatMoney(budget.presupuesto)}`),
+    ),
+    h('div', { class: 'meter', role: 'img', 'aria-label': `Se usa el ${Math.round(pct)} % del presupuesto` }, fill),
+    h('div', { class: 'meter-legend' }, h('span', {}, `Usado: ${pct.toFixed(1).replace('.', ',')} %`), h('span', {}, `Presupuesto: ${formatMoney(budget.presupuesto)}`)),
+    h('dl', { class: 'budget-grid' },
+      h('div', { class: 'budget-stat' }, h('dt', {}, 'Total aprobado'), h('dd', {}, formatMoney(budget.aprobado), h('small', {}, `${formatInteger(budget.unidadesAprobadas)} unidades`))),
+      h('div', { class: 'budget-stat' }, h('dt', {}, 'Saldo sin usar'), h('dd', {}, formatMoney(budget.saldo),
+        h('small', {}, budget.postergado > 0 ? 'no alcanza para otro lote pendiente' : 'disponible para otros gastos'))),
+      h('div', { class: 'budget-stat' }, h('dt', {}, 'Monto postergado'), h('dd', {}, formatMoney(budget.postergado), h('small', {}, 'queda para el próximo pedido'))),
+    ),
+  );
+
+  if (budget.criticosNoCubiertos.length > 0) {
+    el.append(alertBox('error', 'alert',
+      `${plural(budget.criticosNoCubiertos.length, 'producto crítico no queda cubierto', 'productos críticos no quedan cubiertos')} con este presupuesto`,
+      h('ul', { class: 'error-list' }, budget.criticosNoCubiertos.map((c) =>
+        h('li', {}, h('b', {}, `${c.sku} · ${c.producto}: `),
+          c.asignacion === ASIGNACION.PARCIAL ? `se aprueban ${formatInteger(c.cantidadAprobada)} de ${formatInteger(c.cantidadSugerida)} u.` : 'postergado.'))),
+      h('p', {}, 'Se agotarán antes de que llegue un nuevo pedido. Considera ampliar el presupuesto.'),
+    ));
+  } else {
+    el.append(alertBox('success', 'check', 'Todos los productos críticos quedan cubiertos por completo.'));
+  }
 }
 
 /* ---------- Filtros ---------- */
@@ -105,32 +150,55 @@ export function renderFilters(el, plan, active, onSelect) {
 
 /* ---------- Tabla ---------- */
 
-const COLUMNS = [
+const sub = (text) => h('small', { class: 'cell-sub' }, text);
+
+const BASE_COLUMNS = [
   { label: 'Estado', cell: (r) => h('span', { class: `badge ${BADGE[r.estado]}` }, r.estado) },
   {
     label: 'Producto',
     class: 'cell-product',
-    cell: (r) => [h('b', {}, r.producto), h('small', {}, `${r.sku} · ${r.categoria}`)],
+    cell: (r) => [h('b', {}, r.producto), sub(`${r.sku} · ${r.categoria}`)],
   },
-  { label: 'Stock', num: true, cell: (r) => formatNumber(r.stockActual) },
-  { label: 'Venta/día', num: true, cell: (r) => formatNumber(r.ventaDiaria) },
+  {
+    label: 'Stock',
+    num: true,
+    cell: (r) => [`${formatNumber(r.stockActual)} u`, sub(`${formatNumber(r.ventaDiaria)}/día · reorden ${formatNumber(r.puntoReorden)}`)],
+  },
   {
     label: 'Cobertura',
     num: true,
-    cell: (r) => h('span', { class: r.estado === ESTADOS.CRITICO ? 'cell-crit' : r.sinVentas ? 'cell-muted' : '' }, formatDays(r.coberturaDias)),
+    cell: (r) => [
+      h('span', { class: r.estado === ESTADOS.CRITICO ? 'cell-crit' : r.sinVentas ? 'cell-muted' : '' }, formatDays(r.coberturaDias)),
+      sub(`entrega en ${formatDays(r.leadTimeDias)}`),
+    ],
   },
-  { label: 'Lead time', num: true, cell: (r) => formatDays(r.leadTimeDias) },
-  { label: 'Punto de reorden', num: true, cell: (r) => formatNumber(r.puntoReorden) },
-  { label: 'Quiebre estimado', num: true, cell: (r) => (r.fechaQuiebre ? formatDate(r.fechaQuiebre) : '—') },
+  { label: 'Quiebre', num: true, cell: (r) => (r.fechaQuiebre ? formatDate(r.fechaQuiebre) : '—') },
   {
-    label: 'Pedido sugerido',
+    label: 'Sugerido',
     num: true,
     cell: (r) => (r.cantidadSugerida > 0 ? h('span', { class: 'cell-strong' }, `${formatInteger(r.cantidadSugerida)} u`) : '—'),
   },
   { label: 'Costo', num: true, cell: (r) => (r.costoPedido > 0 ? formatMoney(r.costoPedido) : '—') },
 ];
 
+/** Con presupuesto se agregan la cantidad aprobada, la asignación y el costo aprobado. */
+const BUDGET_COLUMNS = [
+  ...BASE_COLUMNS.slice(0, -1),
+  {
+    label: 'Aprobado',
+    num: true,
+    cell: (r) => (r.asignacion
+      ? [
+        h('span', { class: 'cell-strong' }, `${formatInteger(r.cantidadAprobada)} u`),
+        h('span', { class: 'cell-badge' }, h('span', { class: `badge badge-sm ${ASIGNACION_BADGE[r.asignacion]}` }, r.asignacion)),
+      ]
+      : '—'),
+  },
+  { label: 'Costo aprobado', num: true, cell: (r) => (r.costoAprobado > 0 ? formatMoney(r.costoAprobado) : '—') },
+];
+
 export function renderTable({ head, body, foot, subtitle }, plan, rows) {
+  const COLUMNS = plan.budget ? BUDGET_COLUMNS : BASE_COLUMNS;
   clear(head).append(h('tr', {}, COLUMNS.map((c) => h('th', { scope: 'col', class: c.num ? 'num' : null }, c.label))));
 
   clear(body);
@@ -143,14 +211,24 @@ export function renderTable({ head, body, foot, subtitle }, plan, rows) {
     ));
   }
 
-  const { totals } = plan;
-  clear(foot).append(h('tr', {},
-    h('td', { colspan: COLUMNS.length - 2 }, 'Total del pedido'),
-    h('td', { class: 'num' }, `${formatInteger(totals.unidades)} u`),
-    h('td', { class: 'num' }, formatMoney(totals.costoTotal)),
-  ));
+  const { totals, budget } = plan;
+  clear(foot).append(budget
+    ? h('tr', {},
+      h('td', { colspan: COLUMNS.length - 3 }, 'Total del pedido'),
+      h('td', { class: 'num' }, `${formatInteger(totals.unidades)} u`),
+      h('td', { class: 'num' }, `${formatInteger(budget.unidadesAprobadas)} u`),
+      h('td', { class: 'num' }, formatMoney(budget.aprobado)))
+    : h('tr', {},
+      h('td', { colspan: COLUMNS.length - 2 }, 'Total del pedido'),
+      h('td', { class: 'num' }, `${formatInteger(totals.unidades)} u`),
+      h('td', { class: 'num' }, formatMoney(totals.costoTotal))));
 
-  subtitle.textContent = `${plural(totals.productos, 'producto')} analizados · ${plan.params.diasSeguridad} días de seguridad · ${plan.params.diasCobertura} días de cobertura`;
+  subtitle.textContent = [
+    `${plural(totals.productos, 'producto')} analizados`,
+    `${plan.params.diasSeguridad} días de seguridad`,
+    `${plan.params.diasCobertura} días de cobertura`,
+    budget ? `presupuesto ${formatMoney(budget.presupuesto)}` : null,
+  ].filter(Boolean).join(' · ');
 }
 
 /* ---------- Resumen (IA o automático) ---------- */

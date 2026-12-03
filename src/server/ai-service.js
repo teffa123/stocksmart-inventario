@@ -10,6 +10,7 @@ const MAX_PRODUCTS = 25;
 const TIMEOUT_MS = 20_000;
 const RATE_LIMIT = { windowMs: 60_000, max: 10 };
 const ESTADOS = new Set(['Crítico', 'Reponer', 'OK']);
+const ASIGNACIONES = new Set(['Completo', 'Parcial', 'Postergado']);
 
 export class AiError extends Error {
   constructor(code, status, message) {
@@ -51,14 +52,27 @@ export function sanitizePayload(input) {
   const productos = input.productos.map((p, i) => {
     if (!p || typeof p !== 'object') throw new AiError('BAD_REQUEST', 400, `Producto ${i + 1} inválido.`);
     if (!ESTADOS.has(p.estado)) throw new AiError('BAD_REQUEST', 400, `Estado inválido en el producto ${i + 1}.`);
+    if (p.asignacion != null && !ASIGNACIONES.has(p.asignacion)) {
+      throw new AiError('BAD_REQUEST', 400, `Asignación inválida en el producto ${i + 1}.`);
+    }
     return {
       sku: text(p.sku, 40),
       producto: text(p.producto, 120),
       categoria: text(p.categoria, 60),
       estado: p.estado,
-      ...pickNumbers(p, ['stockActual', 'ventaDiaria', 'coberturaDias', 'leadTimeDias', 'cantidadSugerida', 'costoPedido'], 'producto'),
+      ...pickNumbers(p, ['stockActual', 'ventaDiaria', 'coberturaDias', 'leadTimeDias', 'cantidadSugerida', 'costoPedido', 'cantidadAprobada'], 'producto'),
+      ...(p.asignacion ? { asignacion: p.asignacion } : {}),
     };
   });
+
+  const presupuesto = input.presupuesto && typeof input.presupuesto === 'object'
+    ? {
+        ...pickNumbers(input.presupuesto, ['monto', 'aprobado', 'saldo', 'postergado'], 'presupuesto'),
+        criticosNoCubiertos: (Array.isArray(input.presupuesto.criticosNoCubiertos) ? input.presupuesto.criticosNoCubiertos : [])
+          .slice(0, MAX_PRODUCTS)
+          .map((sku) => text(sku, 40)),
+      }
+    : undefined;
 
   return {
     fecha: text(input.fecha, 10),
@@ -70,6 +84,7 @@ export function sanitizePayload(input) {
     ),
     productos,
     productosOmitidos: num(input.productosOmitidos ?? 0, 'productosOmitidos'),
+    ...(presupuesto ? { presupuesto } : {}),
   };
 }
 
@@ -91,6 +106,13 @@ export function buildPrompt(payload) {
     '- estado "Crítico": se agota antes de que llegue un pedido hecho hoy. "Reponer": está en o bajo su punto de reorden.',
     '- coberturaDias: días que dura el stock actual. leadTimeDias: días que tarda el proveedor en entregar.',
     '- cantidadSugerida y costoPedido: lo que conviene pedir y cuánto cuesta.',
+    ...(payload.presupuesto
+      ? [
+          '- presupuesto: monto disponible, lo aprobado, el saldo sin usar y lo postergado. Se asignó primero a los críticos.',
+          '- asignacion: "Completo", "Parcial" (solo una parte de lo sugerido) o "Postergado" (no entra en el presupuesto). cantidadAprobada es lo que realmente se pedirá.',
+          '- En el resumen explica qué se posterga y qué riesgo implica. Las acciones usan cantidadAprobada. Si criticosNoCubiertos no está vacío, el riesgo debe mencionarlos.',
+        ]
+      : []),
     '',
     'DATOS:',
     JSON.stringify(payload),

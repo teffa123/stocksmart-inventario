@@ -66,11 +66,13 @@ export function downloadText(filename, content, type = 'text/csv;charset=utf-8')
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
-/** Retrasa la ejecución hasta que el usuario deja de escribir. */
+/** Retrasa la ejecución hasta que el usuario deja de escribir. `cancel()` descarta la llamada pendiente. */
 export function debounce(fn, ms = 250) {
   let timer;
-  return (...args) => {
+  const debounced = (...args) => {
     clearTimeout(timer);
     timer = setTimeout(() => fn(...args), ms);
   };
+  debounced.cancel = () => clearTimeout(timer);
+  return debounced;
 }

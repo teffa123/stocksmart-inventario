@@ -35,7 +35,7 @@
         <label class="dropzone" id="dropzone" for="file-input">
           <input type="file" id="file-input" class="visually-hidden" accept=".csv,text/csv">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 16V4m0 0-4 4m4-4 4 4"/><path d="M4 16v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></svg>
-          <span class="dropzone-title">Arrastra tu CSV aquí o <u>elige un archivo</u></span>
+          <span class="dropzone-title">Arrastra tu CSV o <u>elige un archivo</u></span>
           <span class="dropzone-hint">Hasta 2 MB · separador coma o punto y coma</span>
         </label>
 
@@ -99,8 +99,16 @@
               <input type="number" id="p-cobertura" name="diasCobertura" value="14" min="1" max="180" step="1" inputmode="numeric" aria-describedby="h-cobertura">
             </div>
           </div>
+          <div class="field budget-field">
+            <label for="p-presupuesto">Presupuesto disponible <span class="optional">(opcional)</span></label>
+            <div class="input-prefix">
+              <span aria-hidden="true">$</span>
+              <input type="text" id="p-presupuesto" name="presupuesto" inputmode="decimal" placeholder="Sin límite" autocomplete="off" aria-describedby="h-presupuesto">
+            </div>
+          </div>
           <p class="hint" id="h-seguridad"><b>Seguridad:</b> colchón ante variaciones de la demanda o retrasos del proveedor.</p>
           <p class="hint" id="h-cobertura"><b>Cobertura:</b> días de venta que debe cubrir el pedido una vez recibido.</p>
+          <p class="hint" id="h-presupuesto"><b>Presupuesto:</b> si lo completas, se cubren primero los críticos y el pedido se ajusta a ese monto.</p>
           <p class="form-error" id="params-error" role="alert"></p>
           <div class="form-actions">
             <button type="submit" class="btn btn-primary btn-block btn-lg" id="btn-calc" disabled>Calcular reposición</button>
@@ -125,6 +133,8 @@
 
       <div id="results-content" class="stack" hidden>
         <div class="kpis" id="kpis"></div>
+
+        <section class="card budget-card" id="budget-card" aria-labelledby="t-budget" hidden></section>
 
         <section class="card ai-card" aria-labelledby="t-ai">
           <div class="card-header">
@@ -164,8 +174,8 @@
             </table>
           </div>
           <p class="table-foot">
-            Punto de reorden = venta diaria × lead time + stock de seguridad. Crítico: la cobertura es menor que el lead time.
-            Reponer: el stock está en o bajo el punto de reorden. Cantidad = necesidad redondeada al lote mínimo.
+            Reorden = venta diaria × días de entrega + stock de seguridad. Crítico: la cobertura es menor que el tiempo de entrega.
+            Reponer: el stock está en o bajo el punto de reorden. Sugerido = necesidad redondeada al lote mínimo.
           </p>
         </section>
       </div>

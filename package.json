@@ -1,6 +1,6 @@
 {
   "name": "stocksmart",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "Simulador de reposición de inventario con IA para pequeños comercios.",
   "type": "module",
   "private": true,

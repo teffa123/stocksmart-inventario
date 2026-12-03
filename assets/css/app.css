@@ -147,7 +147,7 @@ code { font-family: var(--font-mono); font-size: 0.85em; }
 
 .layout {
   display: grid;
-  grid-template-columns: minmax(300px, 360px) minmax(0, 1fr);
+  grid-template-columns: minmax(290px, 340px) minmax(0, 1fr);
   gap: var(--space-6);
   max-width: 1440px;
   margin: 0 auto;
@@ -374,6 +374,18 @@ input[aria-invalid="true"] { border-color: var(--crit); }
 .kpi-ok { --kpi-accent: var(--ok); }
 .kpi-money { --kpi-accent: var(--primary); }
 
+/* Presupuesto (v1.1) */
+.budget-field { margin-top: var(--space-3); }
+.optional { font-weight: 400; color: var(--muted); }
+.budget-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-4); margin-top: var(--space-4); }
+.budget-stat dt { font-size: 0.78rem; color: var(--muted); font-weight: 600; }
+.budget-stat dd { margin: 2px 0 0; font-size: 1.2rem; font-weight: 700; font-variant-numeric: tabular-nums; }
+.budget-stat small { display: block; font-size: 0.76rem; color: var(--muted); font-weight: 400; }
+.meter { position: relative; height: 12px; border-radius: 999px; background: var(--surface-2); border: 1px solid var(--border); overflow: hidden; }
+.meter-fill { position: absolute; inset: 0 auto 0 0; background: var(--primary); border-radius: 999px; }
+.meter-legend { display: flex; justify-content: space-between; gap: var(--space-3); margin-top: var(--space-2); font-size: 0.78rem; color: var(--muted); font-variant-numeric: tabular-nums; }
+.budget-card .alert { margin-top: var(--space-4); }
+
 /* Panel de IA */
 .ai-card { border-color: var(--border); }
 .ai-icon { width: 18px; height: 18px; color: var(--primary); }
@@ -461,10 +473,12 @@ tbody tr.row-crit td:first-child { box-shadow: inset 3px 0 0 var(--crit); }
 tbody tr.row-warn td:first-child { box-shadow: inset 3px 0 0 var(--warn); }
 .num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
 th.num { text-align: right; }
-.cell-product { min-width: 200px; }
+.cell-product { min-width: 190px; }
 .cell-product b { display: block; font-weight: 600; }
-.cell-product small { color: var(--muted); font-size: 0.76rem; }
+.cell-sub { display: block; color: var(--muted); font-size: 0.74rem; font-weight: 400; margin-top: 1px; }
 .cell-strong { font-weight: 650; }
+.cell-badge { display: block; margin-top: 4px; }
+.badge-sm { font-size: 0.7rem; padding: 1px 8px; }
 .cell-muted { color: var(--muted); }
 .cell-crit { color: var(--crit); font-weight: 600; }
 .table-empty { padding: var(--space-6); text-align: center; color: var(--muted); }
@@ -501,6 +515,7 @@ tfoot td { padding: var(--space-3); font-weight: 650; background: var(--surface-
 }
 
 @media (max-width: 520px) {
+  .budget-grid { grid-template-columns: 1fr; gap: var(--space-3); }
   .kpis { grid-template-columns: 1fr 1fr; gap: var(--space-3); }
   .kpi-value { font-size: 1.35rem; }
   .card { padding: var(--space-4); }
