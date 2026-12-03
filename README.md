@@ -3,7 +3,7 @@
 **Simulador de reposición de inventario con IA para pequeños comercios.**
 Carga tu inventario, detecta qué productos se agotarán antes de que llegue el proveedor, calcula cuánto pedir de cada uno, ajusta el pedido a tu presupuesto y obtén un resumen en lenguaje simple generado con Gemini.
 
-- **Aplicación publicada:** _completar con el dominio de producción de Vercel (`https://<proyecto>.vercel.app`)_
+- **Aplicación publicada:** [stocksmart-inventario.vercel.app](https://stocksmart-inventario.vercel.app)
 - **Versión actual:** 1.1.1 · [historial](#historial-de-versiones) · [pruebas documentadas](docs/PRUEBAS.md) · [prompts](PROMPTS.md)
 
 ![StockSmart con el pedido ajustado a un presupuesto de $ 800.000](docs/capturas/funcion-principal.png)
@@ -52,8 +52,8 @@ Orden de prioridad: Crítico → Reponer → OK; dentro de cada grupo, menor cob
 Requisitos: **Node.js 20 o superior**. No hay dependencias que instalar.
 
 ```bash
-git clone https://github.com/<usuario>/stocksmart.git
-cd stocksmart
+git clone <URL de este repositorio>
+cd stocksmart-inventario
 npm start        # abre http://localhost:3000
 npm test         # 47 pruebas automáticas
 ```
@@ -98,7 +98,7 @@ Datos de ejemplo (todos ficticios) en [`data/`](data/):
 ## Estructura del proyecto
 
 ```text
-stocksmart/
+stocksmart-inventario/
 ├── index.html               Interfaz
 ├── assets/
 │   ├── css/app.css          Estilos (tokens, modo oscuro, responsive)
