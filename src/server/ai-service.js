@@ -7,7 +7,7 @@
 export const DEFAULT_MODEL = 'gemini-3.8-flash';
 export const MAX_BODY_BYTES = 64 * 1024;
 const MAX_PRODUCTS = 25;
-const TIMEOUT_MS = 20_000;
+const TIMEOUT_MS = 25_000;
 const RATE_LIMIT = { windowMs: 60_000, max: 10 };
 const ESTADOS = new Set(['Crítico', 'Reponer', 'OK']);
 const ASIGNACIONES = new Set(['Completo', 'Parcial', 'Postergado']);
@@ -154,7 +154,7 @@ export async function generateSummary(payload, { apiKey, model = DEFAULT_MODEL, 
     response = await fetchImpl(url, {
       method: 'POST',
       headers: { 'content-type': 'application/json', 'x-goog-api-key': apiKey },
-      body: JSON.stringify({ contents: [{ role: 'user', parts: [{ text: buildPrompt(payload) }] }] }),
+      body: JSON.stringify({ contents: [{ role: 'user', parts: [{ text: buildPrompt(payload) }] }], generationConfig: { responseMimeType: 'application/json', thinkingConfig: { thinkingLevel: 'low' } } }),
       signal: controller.signal,
     });
   } catch (error) {

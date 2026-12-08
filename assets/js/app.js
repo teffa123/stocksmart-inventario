@@ -12,7 +12,7 @@ import { buildAiPayload, localSummary } from '../../src/core/summary.js';
 import { toCSV } from '../../src/core/csv.js';
 import { isoDate } from '../../src/core/format.js';
 
-export const APP_VERSION = '1.2.0';
+export const APP_VERSION = '1.2.2';
 
 const state = {
   items: [],
