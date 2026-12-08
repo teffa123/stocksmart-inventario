@@ -3,7 +3,7 @@
  * No modifican el estado de la aplicación.
  */
 import { h, clear, icon } from './dom.js';
-import { ESTADOS, ASIGNACION } from '../../src/core/replenishment.js';
+import { buildPrintableOrder, ESTADOS, ASIGNACION } from '../../src/core/replenishment.js';
 import { formatMoney, formatNumber, formatInteger, formatDays, formatDate } from '../../src/core/format.js';
 
 const BADGE = { [ESTADOS.CRITICO]: 'badge-crit', [ESTADOS.REPONER]: 'badge-warn', [ESTADOS.OK]: 'badge-ok' };
@@ -266,5 +266,72 @@ export function renderAi(el, ai) {
     result.riesgo
       ? h('div', { class: 'ai-section' }, h('h3', {}, 'Riesgo a vigilar'), h('p', { class: 'ai-risk' }, result.riesgo))
       : null,
+  );
+}
+
+/* ---------- Orden de compra imprimible (v1.2) ---------- */
+
+const printStat = (label, value) => h('div', { class: 'print-stat' }, h('dt', {}, label), h('dd', {}, value));
+
+export function renderPrintOrder(el, plan, stale = false, now = new Date()) {
+  clear(el);
+  if (!plan || stale) return;
+
+  const order = buildPrintableOrder(plan, now);
+  if (!order || order.items.length === 0) return;
+
+  const withBudget = Boolean(order.budget);
+  const headers = [
+    { label: 'SKU' },
+    { label: 'Producto' },
+    { label: 'Estado' },
+    ...(withBudget ? [{ label: 'Asignación' }] : []),
+    { label: 'Cantidad', num: true },
+    { label: 'Costo unitario', num: true },
+    { label: 'Costo total', num: true },
+  ];
+
+  el.append(
+    h('header', { class: 'print-header' },
+      h('div', {},
+        h('h1', { class: 'print-title' }, order.title),
+        h('p', { class: 'print-subtitle' }, `${plural(order.totals.productos, 'producto')} aprobados · ${plural(order.totals.unidades, 'unidad', 'unidades')}`),
+      ),
+      h('p', { class: 'print-date' }, `Fecha: ${formatDate(order.date)}`),
+    ),
+    h('dl', { class: 'print-meta' },
+      printStat('Días de seguridad', formatDays(order.params.diasSeguridad)),
+      printStat('Días de cobertura', formatDays(order.params.diasCobertura)),
+      ...(withBudget
+        ? [
+          printStat('Presupuesto', formatMoney(order.budget.presupuesto)),
+          printStat('Total aprobado', formatMoney(order.budget.aprobado)),
+          printStat('Saldo sin usar', formatMoney(order.budget.saldo)),
+          printStat('Postergado', formatMoney(order.budget.postergado)),
+        ]
+        : [printStat('Presupuesto', 'Sin límite')]),
+    ),
+    order.budget?.criticosNoCubiertos?.length
+      ? h('p', { class: 'print-warning' },
+        `Atención: ${plural(order.budget.criticosNoCubiertos.length, 'producto crítico no queda cubierto', 'productos críticos no quedan cubiertos')} por completo (${order.budget.criticosNoCubiertos.map((c) => c.sku).join(', ')}).`)
+      : null,
+    h('table', { class: 'print-table' },
+      h('thead', {}, h('tr', {}, headers.map((col) => h('th', { scope: 'col', class: col.num ? 'num' : null }, col.label)))),
+      h('tbody', {}, order.items.map((item) => h('tr', {},
+        h('td', { class: 'print-sku' }, item.sku),
+        h('td', {}, h('b', {}, item.producto), item.categoria ? h('span', { class: 'print-cat' }, ` · ${item.categoria}`) : null),
+        h('td', {}, item.estado),
+        withBudget ? h('td', {}, item.asignacion) : null,
+        h('td', { class: 'num' }, `${formatInteger(item.cantidad)} u`),
+        h('td', { class: 'num' }, formatMoney(item.costoUnitario)),
+        h('td', { class: 'num' }, formatMoney(item.costoTotal)),
+      ))),
+      h('tfoot', {}, h('tr', {},
+        h('td', { colspan: withBudget ? 4 : 3 }, 'Total del pedido'),
+        h('td', { class: 'num' }, `${formatInteger(order.totals.unidades)} u`),
+        h('td', {}, ''),
+        h('td', { class: 'num' }, formatMoney(order.totals.costoTotal)),
+      )),
+    ),
   );
 }

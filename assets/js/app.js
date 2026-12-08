@@ -5,14 +5,14 @@
  */
 import { $, debounce, downloadText } from './dom.js';
 import { requestAiSummary } from './ai-client.js';
-import { renderAi, renderAlerts, renderBudget, renderDataStatus, renderFilters, renderKpis, renderTable } from './view.js';
+import { renderAi, renderAlerts, renderBudget, renderDataStatus, renderFilters, renderKpis, renderPrintOrder, renderTable } from './view.js';
 import { LIMITS, parseInventoryCSV, validateRecord, skuKey } from '../../src/core/inventory.js';
 import { allocateBudget, computePlan, purchaseOrderRows, validateBudget, validateParams } from '../../src/core/replenishment.js';
 import { buildAiPayload, localSummary } from '../../src/core/summary.js';
 import { toCSV } from '../../src/core/csv.js';
 import { isoDate } from '../../src/core/format.js';
 
-export const APP_VERSION = '1.1.1';
+export const APP_VERSION = '1.2.0';
 
 const state = {
   items: [],
@@ -49,7 +49,9 @@ const el = {
   aiBody: $('#ai-body'),
   filters: $('#filters'),
   search: $('#search'),
+  btnPrint: $('#btn-print'),
   btnExport: $('#btn-export'),
+  printOrder: $('#print-order'),
   table: { head: $('#plan-head'), body: $('#plan-body'), foot: $('#plan-foot'), subtitle: $('#plan-subtitle') },
 };
 
@@ -86,7 +88,10 @@ function renderResults() {
   const hasPlan = Boolean(state.plan);
   el.empty.hidden = hasPlan;
   el.content.hidden = !hasPlan;
-  if (!hasPlan) return;
+  if (!hasPlan) {
+    renderPrintOrder(el.printOrder, null, false);
+    return;
+  }
 
   renderKpis(el.kpis, state.plan);
   renderBudget(el.budget, state.plan);
@@ -99,7 +104,10 @@ function renderResults() {
   el.content.classList.toggle('is-stale', state.stale);
   el.btnAi.disabled = state.stale || state.ai.status === 'loading';
   el.btnAi.textContent = state.ai.status === 'done' ? 'Volver a generar' : state.ai.status === 'loading' ? 'Analizando…' : 'Explicar con IA';
-  el.btnExport.disabled = state.stale || purchaseOrderRows(state.plan).length === 0;
+  const noOrder = state.stale || purchaseOrderRows(state.plan).length === 0;
+  el.btnExport.disabled = noOrder;
+  el.btnPrint.disabled = noOrder;
+  renderPrintOrder(el.printOrder, state.plan, state.stale);
 }
 
 function render() {
@@ -261,6 +269,12 @@ function exportPurchaseOrder() {
   downloadText(`orden_compra_${isoDate(new Date())}.csv`, csv);
 }
 
+function printPurchaseOrder() {
+  if (!state.plan || state.stale || purchaseOrderRows(state.plan).length === 0) return;
+  renderPrintOrder(el.printOrder, state.plan, state.stale, new Date());
+  window.print();
+}
+
 /* ---------- Eventos ---------- */
 
 function bindEvents() {
@@ -271,6 +285,7 @@ function bindEvents() {
   el.paramsForm.addEventListener('submit', onCalculate);
   el.paramsForm.addEventListener('input', onParamsInput);
   el.btnAi.addEventListener('click', onExplain);
+  el.btnPrint.addEventListener('click', printPurchaseOrder);
   el.btnExport.addEventListener('click', exportPurchaseOrder);
   el.search.addEventListener('input', debounce(() => {
     state.query = el.search.value;

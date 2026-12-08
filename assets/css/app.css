@@ -186,6 +186,7 @@ code { font-family: var(--font-mono); font-size: 0.85em; }
 
 .card-title { display: flex; align-items: center; gap: var(--space-2); }
 .card-subtitle { color: var(--muted); font-size: 0.85rem; margin-top: 2px; }
+.card-actions { display: flex; gap: var(--space-2); flex-wrap: wrap; }
 
 .step {
   display: inline-grid;
@@ -532,10 +533,62 @@ tfoot td { padding: var(--space-3); font-weight: 650; background: var(--surface-
   *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
 }
 
+.print-sheet { display: none; }
+
 /* 9. Impresión --------------------------------------------- */
 @media print {
-  .topbar, .controls, .toolbar, .btn, .footer { display: none !important; }
-  .layout { display: block; padding: 0; }
-  body { background: #fff; color: #000; }
-  .card { box-shadow: none; break-inside: avoid; }
+  @page { margin: 14mm; }
+  .topbar, .layout, .footer { display: none !important; }
+  body { background: #fff; color: #111827; }
+  .print-sheet { display: block; font-size: 10pt; color: #111827; }
+  .print-sheet:empty { display: none; }
+  .print-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-end;
+    gap: 16px;
+    padding-bottom: 10px;
+    border-bottom: 2px solid #111827;
+    margin-bottom: 14px;
+  }
+  .print-title { font-size: 15pt; font-weight: 700; margin: 0; }
+  .print-subtitle { font-size: 9.5pt; color: #4b5563; margin: 2px 0 0; }
+  .print-date { font-size: 9.5pt; font-weight: 600; white-space: nowrap; margin: 0; }
+  .print-meta {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 8px 12px;
+    margin: 0 0 14px;
+    padding: 10px 12px;
+    border: 1px solid #d1d5db;
+    border-radius: 6px;
+    background: #f9fafb;
+  }
+  .print-stat dt { font-size: 7.5pt; text-transform: uppercase; letter-spacing: 0.04em; color: #4b5563; font-weight: 600; }
+  .print-stat dd { margin: 2px 0 0; font-size: 10pt; font-weight: 700; font-variant-numeric: tabular-nums; }
+  .print-warning {
+    margin: 0 0 12px;
+    padding: 8px 10px;
+    border: 1px solid #b91c1c;
+    border-radius: 6px;
+    font-size: 9pt;
+    color: #991b1b;
+    background: #fef2f2;
+  }
+  .print-table { width: 100%; border-collapse: collapse; font-size: 9.5pt; }
+  .print-table th,
+  .print-table td { padding: 7px 8px; border-bottom: 1px solid #d1d5db; text-align: left; }
+  .print-table thead th {
+    position: static;
+    background: #f3f4f6;
+    color: #374151;
+    border-top: 1px solid #9ca3af;
+    border-bottom: 1px solid #9ca3af;
+  }
+  .print-table tr { break-inside: avoid; }
+  .print-table th.num,
+  .print-table td.num { text-align: right; }
+  .print-sku { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 8.5pt; white-space: nowrap; }
+  .print-cat { color: #4b5563; font-size: 8.5pt; font-weight: 400; }
+  .print-table tfoot td { font-weight: 700; border-top: 2px solid #111827; border-bottom: 0; background: #f3f4f6; }
 }

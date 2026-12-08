@@ -93,3 +93,26 @@ Antes de cambiar código, muéstrame un plan corto de los cambios.
 | La orden de compra incluía todo lo sugerido. | La orden de compra usa la cantidad aprobada e incluye la asignación. |
 | La IA explicaba solo el pedido sugerido. | La IA explica qué se posterga y qué riesgo implica. |
 | 37 pruebas automáticas. | 46 pruebas automáticas (9 nuevas para el presupuesto). |
+
+## v1.2.0 · Orden de compra imprimible
+
+**Observación tras la verificación de la v1.1.1:** al presentar el pedido al dueño hace falta imprimirlo o guardarlo en PDF en formato limpio, ya que la app solo permitía descargar un CSV.
+
+```text
+Al presentar el pedido al dueño necesito imprimirlo, y hoy solo puedo descargar un CSV. Agrega un botón "Imprimir orden de compra" junto a "Descargar orden de compra" que muestre una vista limpia con la fecha, los parámetros usados, el presupuesto (si hay), la tabla de productos aprobados con cantidad, costo unitario y costo total, y el total del pedido, lista para imprimir o guardar como PDF desde el navegador.
+
+Requisitos:
+- Debe usar la cantidad aprobada cuando hay presupuesto.
+- Deshabilitado si no hay productos a pedir o si los resultados están desactualizados.
+- Sin librerías externas y respetando la CSP de vercel.json (sin scripts ni estilos inline).
+- Agrega pruebas automáticas para la lógica que arma la orden imprimible.
+- Actualiza README.md y PROMPTS.md a la versión 1.2.0.
+```
+
+### Qué cambió
+
+| Antes (v1.1.1) | Después (v1.2.0) |
+| --- | --- |
+| Solo se podía exportar la orden como CSV. | Botón **Imprimir orden de compra** junto a **Descargar orden de compra** con vista limpia lista para imprimir o guardar como PDF (`window.print()` y `@media print`). |
+| Al imprimir la página se mostraba toda la interfaz. | `#print-order` muestra únicamente `"Orden de compra · StockSmart"`, fecha, días de seguridad y cobertura, presupuesto (si hay), tabla de productos aprobados y total, regenerándose antes de imprimir. |
+| 47 pruebas automáticas. | 50 pruebas automáticas (3 nuevas para `buildPrintableOrder`). |

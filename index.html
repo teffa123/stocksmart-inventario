@@ -156,10 +156,16 @@
               <h2 id="t-plan">Plan de reposición</h2>
               <p class="card-subtitle" id="plan-subtitle"></p>
             </div>
-            <button type="button" class="btn btn-secondary" id="btn-export">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v12m0 0-4-4m4 4 4-4"/><path d="M4 18v1a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-1"/></svg>
-              Descargar orden de compra
-            </button>
+            <div class="card-actions">
+              <button type="button" class="btn btn-secondary" id="btn-print">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9V2h12v7"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg>
+                Imprimir orden de compra
+              </button>
+              <button type="button" class="btn btn-secondary" id="btn-export">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v12m0 0-4-4m4 4 4-4"/><path d="M4 18v1a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-1"/></svg>
+                Descargar orden de compra
+              </button>
+            </div>
           </div>
           <div class="toolbar">
             <div class="segmented" role="group" aria-label="Filtrar por estado" id="filters"></div>
@@ -185,5 +191,7 @@
   <footer class="footer">
     <p>StockSmart <span id="app-version"></span> · Datos ficticios con fines académicos · El cálculo se hace en tu navegador; solo los resultados se envían a la IA.</p>
   </footer>
+
+  <section class="print-sheet" id="print-order" aria-label="Orden de compra imprimible"></section>
 </body>
 </html>

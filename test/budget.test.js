@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { parseInventoryCSV } from '../src/core/inventory.js';
 import {
-  allocateBudget, computePlan, parseMoney, purchaseOrderRows, validateBudget, ASIGNACION, DEFAULT_PARAMS,
+  allocateBudget, buildPrintableOrder, computePlan, parseMoney, purchaseOrderRows, validateBudget, ASIGNACION, DEFAULT_PARAMS,
 } from '../src/core/replenishment.js';
 import { buildAiPayload, localSummary } from '../src/core/summary.js';
 import { sanitizePayload, buildPrompt } from '../src/server/ai-service.js';
@@ -96,4 +96,43 @@ test('el resumen automático explica lo aprobado y lo postergado', () => {
   const tight = localSummary(allocateBudget(basePlan(), 600_000));
   assert.match(tight.resumen, /no quedan cubiertos/);
   assert.match(tight.riesgo, /FER-009/);
+});
+
+test('buildPrintableOrder con presupuesto usa cantidades aprobadas y omite postergados', () => {
+  const plan = allocateBudget(basePlan(), 800_000);
+  const order = buildPrintableOrder(plan, TODAY);
+
+  assert.equal(order.title, 'Orden de compra · StockSmart');
+  assert.equal(order.date.getTime(), TODAY.getTime());
+  assert.deepEqual(order.params, DEFAULT_PARAMS);
+  assert.equal(order.budget.presupuesto, 800_000);
+  assert.equal(order.budget.aprobado, 757_200);
+  assert.equal(order.items.length, 5);
+  assert.deepEqual(order.items.map((item) => item.sku), ['FER-003', 'FER-001', 'FER-011', 'FER-009', 'FER-010']);
+  assert.equal(order.items.find((item) => item.sku === 'FER-010').cantidad, 12);
+  assert.equal(order.items.find((item) => item.sku === 'FER-010').asignacion, ASIGNACION.PARCIAL);
+  assert.equal(order.items.find((item) => item.sku === 'FER-010').costoTotal, 46_800);
+  assert.deepEqual(order.totals, { productos: 5, unidades: 256, costoTotal: 757_200 });
+});
+
+test('buildPrintableOrder sin presupuesto usa cantidades sugeridas y deja presupuesto en null', () => {
+  const plan = allocateBudget(basePlan(), null);
+  const order = buildPrintableOrder(plan, TODAY);
+
+  assert.equal(order.budget, null);
+  assert.equal(order.items.length, 7);
+  assert.deepEqual(order.totals, { productos: 7, unidades: 420, costoTotal: 1_809_600 });
+});
+
+test('buildPrintableOrder sin productos a pedir devuelve lista vacía y total cero', () => {
+  const onlyOk = computePlan(
+    parseInventoryCSV(readData('inventario_ejemplo.csv')).items.filter((item) => item.sku === 'FER-012'),
+    DEFAULT_PARAMS,
+    TODAY,
+  );
+  const order = buildPrintableOrder(onlyOk, TODAY);
+
+  assert.equal(order.items.length, 0);
+  assert.deepEqual(order.totals, { productos: 0, unidades: 0, costoTotal: 0 });
+  assert.equal(buildPrintableOrder(null, TODAY), null);
 });

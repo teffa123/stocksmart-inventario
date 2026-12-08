@@ -4,7 +4,7 @@
 Carga tu inventario, detecta qué productos se agotarán antes de que llegue el proveedor, calcula cuánto pedir de cada uno, ajusta el pedido a tu presupuesto y obtén un resumen en lenguaje simple generado con Gemini.
 
 - **Aplicación publicada:** [stocksmart-inventario.vercel.app](https://stocksmart-inventario.vercel.app)
-- **Versión actual:** 1.1.1 · [historial](#historial-de-versiones) · [pruebas documentadas](docs/PRUEBAS.md) · [prompts](PROMPTS.md)
+- **Versión actual:** 1.2.0 · [historial](#historial-de-versiones) · [pruebas documentadas](docs/PRUEBAS.md) · [prompts](PROMPTS.md)
 
 ![StockSmart con el pedido ajustado a un presupuesto de $ 800.000](docs/capturas/funcion-principal.png)
 
@@ -25,7 +25,7 @@ Carga tu inventario, detecta qué productos se agotarán antes de que llegue el 
 - **Cálculo de reposición:** punto de reorden, cobertura en días, fecha estimada de quiebre, estado (Crítico / Reponer / OK) y cantidad sugerida redondeada al lote mínimo.
 - **Presupuesto (v1.1):** asigna primero a los críticos y marca cada producto como Completo, Parcial o Postergado; alerta si un crítico queda sin cubrir.
 - **Resumen con IA:** Gemini redacta un resumen ejecutivo, las tres acciones más urgentes y el principal riesgo. Si la IA no está disponible, la app muestra un resumen automático calculado sin IA.
-- **Orden de compra:** descarga en CSV lista para abrir en Excel (separador `;`, UTF-8 con BOM).
+- **Orden de compra:** descarga en CSV lista para abrir en Excel (separador `;`, UTF-8 con BOM) y vista limpia para imprimir o guardar como PDF desde el navegador (usando las cantidades aprobadas si hay presupuesto).
 - **Simulación en vivo:** después del primer cálculo, cambiar un parámetro recalcula el plan al instante.
 - **Interfaz:** responsive (celular y escritorio), modo oscuro automático, accesible con teclado y lector de pantalla.
 
@@ -55,7 +55,7 @@ Requisitos: **Node.js 20 o superior**. No hay dependencias que instalar.
 git clone <URL de este repositorio>
 cd stocksmart-inventario
 npm start        # abre http://localhost:3000
-npm test         # 47 pruebas automáticas
+npm test         # 50 pruebas automáticas
 ```
 
 Luego pulsa **Usar datos de ejemplo → Calcular reposición**.
@@ -84,7 +84,7 @@ La clave solo vive en el servidor: el navegador llama a `/api/resumen` y nunca l
 
 ## Pruebas
 
-- **Automáticas:** `npm test` ejecuta 47 pruebas con `node:test` sobre el lector CSV, la validación, el cálculo, el presupuesto, el resumen y la ruta de IA (con la API de Gemini simulada).
+- **Automáticas:** `npm test` ejecuta 50 pruebas con `node:test` sobre el lector CSV, la validación, el cálculo, el presupuesto, la orden imprimible, el resumen y la ruta de IA (con la API de Gemini simulada).
 - **Funcionales:** las tres pruebas de la actividad (uso habitual, datos vacíos o inválidos y la mejora de presupuesto), con datos, resultado esperado, resultado obtenido y capturas, están en [`docs/PRUEBAS.md`](docs/PRUEBAS.md).
 
 Datos de ejemplo (todos ficticios) en [`data/`](data/):
@@ -131,6 +131,7 @@ stocksmart-inventario/
 
 | Versión | Cambios |
 | --- | --- |
+| **1.2.0** | Botón **Imprimir orden de compra** junto a la descarga CSV con vista limpia para imprimir o guardar como PDF (fecha, parámetros, presupuesto si existe, productos aprobados y total), respetando la CSP y con pruebas automáticas de `buildPrintableOrder`. |
 | **1.1.1** | Correcciones tras revisión: “4.500” en el CSV se rechaza por ambiguo; resultados marcados como desactualizados si un parámetro es inválido; servidor local robusto ante URL malformadas y cuerpos grandes; Node 20+. |
 | **1.1.0** | Presupuesto disponible con asignación priorizada (Completo / Parcial / Postergado), panel de presupuesto, alerta de críticos sin cubrir, orden de compra y resumen de IA con la cantidad aprobada. |
 | **1.0.0** | Carga y validación de datos, cálculo de reposición, indicadores, tabla filtrable, orden de compra, resumen con Gemini y respaldo sin IA. |

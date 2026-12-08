@@ -231,3 +231,56 @@ export function allocateBudget(plan, presupuesto = null) {
 export function purchaseOrderRows(plan) {
   return plan.rows.filter((row) => (row.cantidadAprobada ?? row.cantidadSugerida) > 0);
 }
+
+/* ---------- v1.2 · Orden imprimible ---------- */
+
+/**
+ * Arma la estructura de datos de la orden de compra lista para imprimir o guardar en PDF.
+ * Usa la cantidad aprobada cuando existe presupuesto y omite productos sin pedido o postergados.
+ */
+export function buildPrintableOrder(plan, now = new Date()) {
+  if (!plan) return null;
+  const rows = purchaseOrderRows(plan);
+  const items = rows.map((row) => ({
+    sku: row.sku,
+    producto: row.producto,
+    categoria: row.categoria,
+    estado: row.estado,
+    asignacion: row.asignacion ?? null,
+    cantidadSugerida: row.cantidadSugerida,
+    cantidad: row.cantidadAprobada ?? row.cantidadSugerida,
+    costoUnitario: row.costoUnitario,
+    costoTotal: row.costoAprobado ?? row.costoPedido,
+  }));
+
+  const date = now instanceof Date && !Number.isNaN(now.getTime())
+    ? now
+    : new Date(plan.generatedAt ?? Date.now());
+
+  return {
+    title: 'Orden de compra · StockSmart',
+    date,
+    params: {
+      diasSeguridad: plan.params.diasSeguridad,
+      diasCobertura: plan.params.diasCobertura,
+    },
+    budget: plan.budget
+      ? {
+        presupuesto: plan.budget.presupuesto,
+        aprobado: plan.budget.aprobado,
+        saldo: plan.budget.saldo,
+        postergado: plan.budget.postergado,
+        completos: plan.budget.completos,
+        parciales: plan.budget.parciales,
+        postergados: plan.budget.postergados,
+        criticosNoCubiertos: plan.budget.criticosNoCubiertos,
+      }
+      : null,
+    items,
+    totals: {
+      productos: items.length,
+      unidades: items.reduce((sum, item) => sum + item.cantidad, 0),
+      costoTotal: round(items.reduce((sum, item) => sum + item.costoTotal, 0), 2),
+    },
+  };
+}
