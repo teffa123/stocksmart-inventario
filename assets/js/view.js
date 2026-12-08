@@ -250,7 +250,8 @@ export function renderAi(el, ai) {
   }
 
   const { result, source, reason, model } = ai;
-  el.append(
+  // Se filtran los null: Element.append() los escribiría como texto "null".
+  el.append(...[
     h('div', { class: 'ai-meta' },
       source === 'gemini'
         ? h('span', { class: 'badge badge-ai' }, `Generado con IA · ${model}`)
@@ -266,7 +267,7 @@ export function renderAi(el, ai) {
     result.riesgo
       ? h('div', { class: 'ai-section' }, h('h3', {}, 'Riesgo a vigilar'), h('p', { class: 'ai-risk' }, result.riesgo))
       : null,
-  );
+  ].filter(Boolean));
 }
 
 /* ---------- Orden de compra imprimible (v1.2) ---------- */
@@ -311,10 +312,11 @@ export function renderPrintOrder(el, plan, stale = false, now = new Date()) {
         ]
         : [printStat('Presupuesto', 'Sin límite')]),
     ),
-    order.budget?.criticosNoCubiertos?.length
-      ? h('p', { class: 'print-warning' },
-        `Atención: ${plural(order.budget.criticosNoCubiertos.length, 'producto crítico no queda cubierto', 'productos críticos no quedan cubiertos')} por completo (${order.budget.criticosNoCubiertos.map((c) => c.sku).join(', ')}).`)
-      : null,
+    // Element.append() escribe "null" como texto: el aviso solo se agrega si existe.
+    ...(order.budget?.criticosNoCubiertos?.length
+      ? [h('p', { class: 'print-warning' },
+        `Atención: ${plural(order.budget.criticosNoCubiertos.length, 'producto crítico no queda cubierto', 'productos críticos no quedan cubiertos')} por completo (${order.budget.criticosNoCubiertos.map((c) => c.sku).join(', ')}).`)]
+      : []),
     h('table', { class: 'print-table' },
       h('thead', {}, h('tr', {}, headers.map((col) => h('th', { scope: 'col', class: col.num ? 'num' : null }, col.label)))),
       h('tbody', {}, order.items.map((item) => h('tr', {},
